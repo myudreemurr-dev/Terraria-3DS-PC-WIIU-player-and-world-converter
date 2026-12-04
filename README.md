@@ -38,11 +38,8 @@ go build -o conv_cli .   # CLI test tool (Linux/macOS): ./conv_cli info FILE | c
 ```
 Network note: some environments need `GOPROXY=direct` (the `replace` lines in `go.mod` point to GitHub mirrors).
 
-## How it works
-See [`docs/FORMATS.md`](docs/FORMATS.md) for the reverse-engineered notes on each format. The PC world writer follows the v279 layout of the [`terraria-world-file`](https://www.npmjs.com/package/terraria-world-file) npm library and was checked byte-for-byte against it; the PC character writer follows the [`terra-plr`](https://crates.io/crates/terra-plr) crate and was checked the same way. Output was also re-read with those independent readers.
-
 ## Contributing
-Samples are what is missing: Xbox 360 saves, more 3DS characters (with changed life, armor, piggy bank, difficulty), and **real tests of converted files in-game**. Please open an issue (never attach files you are not allowed to share).
+Samples are what is missing: Xbox 360 saves, more 3DS characters (with changed life, armor, piggy bank, difficulty), and **real tests of converted files in-game**. Please open an issue.
 
 ## License
 MIT — see [LICENSE](LICENSE).
