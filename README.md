@@ -2,8 +2,6 @@
 
 A small Windows tool (GUI) that **detects** which Terraria save you give it — **PC, Wii U, 3DS or Xbox 360**, world or character — shows its difficulty / game mode, lets you edit a few fields, and **converts** it to another platform. Conversion buttons are **greyed out** when a conversion is technically impossible or not implemented yet, with the reason shown.
 
-> Language: the interface follows your Windows language (French or English). Force it with `TerrariaConverter.exe --lang en` or `--lang fr`.
-
 > **Always keep a backup of your original saves.** The tool never overwrites the source file, but converted files have only been tested on the samples listed below. Not affiliated with Re-Logic.
 
 ## Status
