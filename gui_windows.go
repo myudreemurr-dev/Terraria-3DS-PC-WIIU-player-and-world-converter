@@ -318,9 +318,9 @@ func runGUI() {
 				Label{Text: T("Difficulté :", "Difficulty:")},
 				ComboBox{AssignTo: &a.diffCombo, Model: playerDiffNames(), Enabled: false},
 				Label{Text: T("Vie max (0 = inchangé) :", "Max life (0 = unchanged):")},
-				NumberEdit{AssignTo: &a.lifeEdit, MinValue: 0, MaxValue: 500, Decimals: 0, Enabled: false},
+				NumberEdit{AssignTo: &a.lifeEdit, Decimals: 0, Enabled: false},
 				Label{Text: T("Mana max (0 = inchangé) :", "Max mana (0 = unchanged):")},
-				NumberEdit{AssignTo: &a.manaEdit, MinValue: 0, MaxValue: 200, Decimals: 0, Enabled: false},
+				NumberEdit{AssignTo: &a.manaEdit, Decimals: 0, Enabled: false},
 				Label{Text: T("Mode du monde :", "World mode:")},
 				ComboBox{AssignTo: &a.modeCombo, Model: worldModeNames(), Enabled: false},
 				Label{Text: ""},
@@ -329,7 +329,7 @@ func runGUI() {
 			GroupBox{Title: T("Terraformage du monde (même plateforme) et carte", "World terraforming (same platform) and map"), Layout: HBox{}, Children: []Widget{
 				ComboBox{AssignTo: &a.terraKind, Model: []string{T("Purifier (retirer corruption, carmin, sacré)", "Purify (remove corruption, crimson, hallow)"), T("→ Corruption", "→ Corruption"), T("→ Carmin", "→ Crimson"), T("→ Sacré", "→ Hallow")}, CurrentIndex: 0, Enabled: false},
 				Label{Text: T("Intensité % :", "Intensity %:")},
-				NumberEdit{AssignTo: &a.terraPct, MinValue: 1, MaxValue: 100, Value: 100, Decimals: 0, Enabled: false},
+				NumberEdit{AssignTo: &a.terraPct, Decimals: 0, Enabled: false},
 				PushButton{AssignTo: &a.terraBtn, Text: T("Appliquer et enregistrer…", "Apply and save…"), Enabled: false, OnClicked: func() { a.doTerra() }},
 				PushButton{AssignTo: &a.mapBtn, Text: T("Carte du monde (PNG)…", "World map (PNG)…"), Enabled: false, OnClicked: func() { a.doMap() }},
 			}},
@@ -342,9 +342,13 @@ func runGUI() {
 	if err != nil {
 		panic(err)
 	}
+	a.lifeEdit.SetRange(0, 500)
+	a.manaEdit.SetRange(0, 200)
+	a.terraPct.SetRange(1, 100)
+	a.terraPct.SetValue(100)
 	for t, p := range ptrs {
 		a.btns[t] = *p
 	}
 	a.refresh()
 	a.mw.Run()
-}
+} 
