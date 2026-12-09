@@ -2,6 +2,8 @@
 
 A small Windows tool (GUI) that **detects** which Terraria save you give it — **PC, Wii U, 3DS or Xbox 360**, world or character — shows its difficulty / game mode, lets you edit a few fields, and **converts** it to another platform. Conversion buttons are **greyed out** when a conversion is technically impossible or not implemented yet, with the reason shown.
 
+> Language: the interface follows your Windows language (French or English). Force it with `TerrariaConverter.exe --lang en` or `--lang fr`.
+
 > **Always keep a backup of your original saves.** The tool never overwrites the source file, but converted files have only been tested on the samples listed below. Not affiliated with Re-Logic.
 
 ## Status
@@ -10,7 +12,8 @@ A small Windows tool (GUI) that **detects** which Terraria save you give it — 
 |---|---|---|
 | **Wii U → PC** | ✅ Verified (tiles, liquids, walls, wires, chests, signs, NPCs) | ✅ Verified (stats, equipment, inventory, piggy bank, safe, spawn point) |
 | **3DS → PC** | ✅ Tiles, liquids, walls, wires, chests, signs. ❌ NPCs, boss flags not transferred | 🟡 Partial: name, life/mana, equipment, inventory. Colours/hair order assumed. Difficulty, bank, vanity not read |
-| PC → Wii U / 3DS | ⏳ not implemented | ⏳ not implemented |
+| **PC → Wii U** | ✅ Implemented — re-read check only, **not tested on a real console**. Tiles/walls/items that don't exist on Wii U are removed and listed; Journey mode → classic; slopes → full blocks; paint/yellow wires dropped | ✅ Implemented — re-read check only, **not tested on a console**. Items above id 3549, accessory slots 6–7, Journey difficulty are dropped/converted and listed |
+| PC → 3DS | ⏳ not implemented | ⏳ not implemented |
 | 3DS ↔ Wii U | ⏳ not implemented (3DS max world size is 1750×900, so Wii U/PC → 3DS worlds are impossible for normal-size worlds) | ⏳ |
 | Xbox 360 | Detected only (STFS container). No conversion | — |
 
@@ -36,8 +39,23 @@ go build -o conv_cli .   # CLI test tool (Linux/macOS): ./conv_cli info FILE | c
 ```
 Network note: some environments need `GOPROXY=direct` (the `replace` lines in `go.mod` point to GitHub mirrors).
 
+## How it works
+See [`docs/FORMATS.md`](docs/FORMATS.md) for the reverse-engineered notes on each format. The PC world writer follows the v279 layout of the [`terraria-world-file`](https://www.npmjs.com/package/terraria-world-file) npm library and was checked byte-for-byte against it; the PC character writer follows the [`terra-plr`](https://crates.io/crates/terra-plr) crate and was checked the same way. Output was also re-read with those independent readers.
+
 ## Contributing
-Samples are what is missing: Xbox 360 saves, more 3DS characters (with changed life, armor, piggy bank, difficulty), and **real tests of converted files in-game**. Please open an issue.
+Samples are what is missing: Xbox 360 saves, more 3DS characters (with changed life, armor, piggy bank, difficulty), and **real tests of converted files in-game**. Please open an issue (never attach files you are not allowed to share).
 
 ## License
 MIT — see [LICENSE](LICENSE).
+
+
+### PC → Wii U notes
+* Round trips verified: Wii U world → PC → Wii U gives identical tiles, liquids, walls, wires, chests, signs and NPCs; Wii U character → PC → Wii U is byte-identical except capped max mana (PC limit).
+* Undecoded Wii U blocks (header flags, the character's unknown block, file footer) are copied from real Wii U files.
+* Only 5040×1440 worlds are confirmed on Wii U; other sizes may be refused by the console.
+* Recent PC characters (v>=300) have 31 extra bytes before the inventory; worn equipment of such characters cannot be verified.
+
+### World tools (same platform, in place)
+* **Purify / → Corruption / → Crimson / → Hallow** for Wii U, PC and 3DS worlds, with an intensity % (patches of 12×12 blocks). Only block/wall types change; every other bit, the chests, signs, NPCs and header are copied unchanged. The Wii U purification was confirmed in game (the Dryad reports 0%). The PC and 3DS versions re-read correctly but are not confirmed in game; walls are only partly handled.
+* **World map**: exports a 1-pixel-per-block PNG of any readable world (Wii U, PC, 3DS).
+* PC → Wii U turns **shimmer into lava** and reports it; warnings are shown before lossy conversions.

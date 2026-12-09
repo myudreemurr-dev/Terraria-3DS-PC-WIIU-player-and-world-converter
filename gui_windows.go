@@ -26,6 +26,10 @@ type App struct {
 	saveBtn   *walk.PushButton
 	btns      map[string]*walk.PushButton
 	optBox    *walk.TextEdit
+	terraKind *walk.ComboBox
+	terraPct  *walk.NumberEdit
+	terraBtn  *walk.PushButton
+	mapBtn    *walk.PushButton
 	cur       *Info
 }
 
@@ -112,6 +116,11 @@ func (a *App) refresh() {
 		a.modeCombo.SetCurrentIndex(-1)
 	}
 	a.saveBtn.SetEnabled(in != nil && in.Platform == PCPlat && in.Known())
+	worldOK := isWorld && in.Known() && (in.Platform == PCPlat || in.Platform == WiiUPlat || in.Platform == N3DSPlat)
+	a.terraKind.SetEnabled(worldOK)
+	a.terraPct.SetEnabled(worldOK)
+	a.terraBtn.SetEnabled(worldOK)
+	a.mapBtn.SetEnabled(worldOK)
 	var lines []string
 	for _, t := range targets {
 		b := a.btns[t]
@@ -174,6 +183,12 @@ func (a *App) doConvert(t string) {
 			a.logf(T("ERREUR interne : %v", "INTERNAL ERROR: %v"), r)
 		}
 	}()
+	if w := warnText(a.cur, t); w != "" {
+		if walk.MsgBox(a.mw, T("Avertissement", "Warning"), w, walk.MsgBoxYesNo|walk.MsgBoxIconWarning) != walk.DlgCmdYes {
+			a.logf("%s", T("Conversion annulée.", "Conversion cancelled."))
+			return
+		}
+	}
 	out, rep, err := convert(a.cur, t, a.edits())
 	if err != nil {
 		a.logf(T("ERREUR : %v", "ERROR: %v"), err)
@@ -211,6 +226,50 @@ func (a *App) doSave() {
 	base := strings.TrimSuffix(filepath.Base(a.cur.Path), filepath.Ext(a.cur.Path))
 	ext := filepath.Ext(a.cur.Path)
 	a.save(base+"_modifie"+ext, flt, out)
+}
+
+func (a *App) doTerra() {
+	defer func() {
+		if r := recover(); r != nil {
+			a.logf(T("ERREUR interne : %v", "INTERNAL ERROR: %v"), r)
+		}
+	}()
+	kind := a.terraKind.CurrentIndex()
+	if kind < 0 {
+		kind = 0
+	}
+	pct := int(a.terraPct.Value())
+	out, st, err := terraformFile(a.cur, kind, pct)
+	if err != nil {
+		a.logf(T("ERREUR : %v", "ERROR: %v"), err)
+		return
+	}
+	a.logf("%s", st.Report())
+	a.logf("%s", T("Le monde garde son format d'origine (", "The world keeps its original format (")+a.cur.Platform+T("). Coffres, panneaux, PNJ et en-tête sont recopiés tels quels.", "). Chests, signs, NPCs and header are copied unchanged."))
+	base := strings.TrimSuffix(filepath.Base(a.cur.Path), filepath.Ext(a.cur.Path))
+	ext := filepath.Ext(a.cur.Path)
+	suffix := []string{"_pur", "_corruption", "_carmin", "_sacre"}[kind]
+	a.save(base+suffix+ext, T("Monde Terraria (*.*)|*.*", "Terraria world (*.*)|*.*"), out)
+}
+
+func (a *App) doMap() {
+	defer func() {
+		if r := recover(); r != nil {
+			a.logf(T("ERREUR interne : %v", "INTERNAL ERROR: %v"), r)
+		}
+	}()
+	w, err := readWorld(a.cur)
+	if err != nil {
+		a.logf(T("ERREUR : %v", "ERROR: %v"), err)
+		return
+	}
+	png, err := renderMapPNG(w)
+	if err != nil {
+		a.logf(T("ERREUR : %v", "ERROR: %v"), err)
+		return
+	}
+	base := strings.TrimSuffix(filepath.Base(a.cur.Path), filepath.Ext(a.cur.Path))
+	a.save(base+"_carte.png", T("Image PNG (*.png)|*.png", "PNG image (*.png)|*.png"), png)
 }
 
 func runGUI() {
@@ -266,6 +325,13 @@ func runGUI() {
 				ComboBox{AssignTo: &a.modeCombo, Model: worldModeNames(), Enabled: false},
 				Label{Text: ""},
 				PushButton{AssignTo: &a.saveBtn, Text: T("Enregistrer les modifications (fichier PC)", "Save changes (PC file)"), Enabled: false, OnClicked: func() { a.doSave() }},
+			}},
+			GroupBox{Title: T("Terraformage du monde (même plateforme) et carte", "World terraforming (same platform) and map"), Layout: HBox{}, Children: []Widget{
+				ComboBox{AssignTo: &a.terraKind, Model: []string{T("Purifier (retirer corruption, carmin, sacré)", "Purify (remove corruption, crimson, hallow)"), T("→ Corruption", "→ Corruption"), T("→ Carmin", "→ Crimson"), T("→ Sacré", "→ Hallow")}, CurrentIndex: 0, Enabled: false},
+				Label{Text: T("Intensité % :", "Intensity %:")},
+				NumberEdit{AssignTo: &a.terraPct, MinValue: 1, MaxValue: 100, Value: 100, Decimals: 0, Enabled: false},
+				PushButton{AssignTo: &a.terraBtn, Text: T("Appliquer et enregistrer…", "Apply and save…"), Enabled: false, OnClicked: func() { a.doTerra() }},
+				PushButton{AssignTo: &a.mapBtn, Text: T("Carte du monde (PNG)…", "World map (PNG)…"), Enabled: false, OnClicked: func() { a.doMap() }},
 			}},
 			GroupBox{Title: T("Conversions (grisées quand elles sont impossibles ou pas encore disponibles)", "Conversions (greyed out when impossible or not available yet)"), Layout: VBox{}, Children: append(btnDecl, TextEdit{AssignTo: &a.optBox, ReadOnly: true, MinSize: Size{Height: 90}})},
 			GroupBox{Title: T("Journal", "Log"), Layout: VBox{}, Children: []Widget{

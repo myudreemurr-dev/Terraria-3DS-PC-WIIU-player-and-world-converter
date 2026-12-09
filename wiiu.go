@@ -53,6 +53,9 @@ type World struct {
 	Altars   int
 	Ore      [3]int
 	Wiring   bool
+	Mode     int            // mode de jeu PC (0..3)
+	Stats    map[string]int // éléments PC non représentables ailleurs (pente, peinture...)
+	WallHi   []uint8
 
 	T, FX, FY      []int16
 	WL, LQ, LT, FL []uint8
@@ -322,6 +325,7 @@ type Player struct {
 	SpawnWorld int
 	SpawnName  string
 	HasSpawn   bool
+	Male       bool
 	Notes      []string
 }
 
@@ -362,6 +366,7 @@ func parseWiiUPlayer(d []byte) (pl *Player, err error) {
 		st = 9 // robe féminine : ancien id 7 -> id moderne 9
 	}
 	pl.Style = st
+	pl.Male = d[p+4] != 0
 	p += 5
 	pl.Life = int(int16(binary.BigEndian.Uint16(d[p:])))
 	pl.MaxLife = int(int16(binary.BigEndian.Uint16(d[p+2:])))
